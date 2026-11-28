@@ -1,4 +1,4 @@
-from paths import config_file
+from paths import config_file, config_backup_dir
 import json
 import shutil
 from datetime import datetime
@@ -17,7 +17,7 @@ def backup_config():
         return None
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    backup_file = config_file.with_name(f"config_backup_{timestamp}.json")
+    backup_file = config_backup_dir / f"config_backup_{timestamp}.json"
 
     shutil.copy2(config_file, backup_file)
 

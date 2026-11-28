@@ -14,6 +14,16 @@ from cleanup import (
 )
 
 
+def create_backup_with_age(directory, filename, days):
+    backup = directory / filename
+    backup.touch()
+
+    timestamp = datetime.now().timestamp() - (days * 86400)
+    os.utime(backup, (timestamp, timestamp))
+
+    return backup
+
+
 def test_get_backup_age(tmp_path):
     backup = tmp_path / "backup_teste.zip"
     backup.touch()
@@ -52,11 +62,9 @@ def test_handle_single_recent_backup(tmp_path):
 
 
 def test_handle_single_old_backup(tmp_path):
-    backup = tmp_path / "backup_antigo.zip"
-    backup.touch()
-
-    old_time = datetime.now().timestamp() - (40 * 86400)
-    os.utime(backup, (old_time, old_time))
+    backup = create_backup_with_age(
+        tmp_path, "backup_antigo.zip", 40
+    )
 
     result = handle_empty_or_single_backup([backup], 30)
 
@@ -65,17 +73,13 @@ def test_handle_single_old_backup(tmp_path):
 
 
 def test_classify_two_old_backups(tmp_path):
-    older_backup = tmp_path / "backup_40_dias.zip"
-    newer_backup = tmp_path / "backup_35_dias.zip"
+    older_backup = create_backup_with_age(
+    tmp_path, "backup_40_dias.zip", 40
+    )
 
-    older_backup.touch()
-    newer_backup.touch()
-
-    old_time = datetime.now().timestamp() - (40 * 86400)
-    newer_time = datetime.now().timestamp() - (35 * 86400)
-
-    os.utime(older_backup, (old_time, old_time))
-    os.utime(newer_backup, (newer_time, newer_time))
+    newer_backup = create_backup_with_age(
+    tmp_path, "backup_35_dias.zip", 35
+    )
 
     old_backups = classify_backups([older_backup, newer_backup], 30)
 
@@ -84,17 +88,13 @@ def test_classify_two_old_backups(tmp_path):
 
 
 def test_classify_two_recent_backups(tmp_path):
-    backup_5_days = tmp_path / "backup_5_dias.zip"
-    backup_10_days = tmp_path / "backup_10_dias.zip"
+    backup_5_days = create_backup_with_age(
+    tmp_path, "backup_5_dias.zip", 5
+    )
 
-    backup_5_days.touch()
-    backup_10_days.touch()
-
-    time_5_days = datetime.now().timestamp() - (5 * 86400)
-    time_10_days = datetime.now().timestamp() - (10 * 86400)
-
-    os.utime(backup_5_days, (time_5_days, time_5_days))
-    os.utime(backup_10_days, (time_10_days, time_10_days))
+    backup_10_days = create_backup_with_age(
+        tmp_path, "backup_10_dias.zip", 10
+    )
 
     old_backups = classify_backups([backup_5_days, backup_10_days], 30)
 
@@ -102,17 +102,13 @@ def test_classify_two_recent_backups(tmp_path):
 
 
 def test_classify_old_and_recent_backups(tmp_path):
-    old_backup = tmp_path / "backup_antigo.zip"
-    recent_backup = tmp_path / "backup_recente.zip"
+    old_backup = create_backup_with_age(
+    tmp_path, "backup_antigo.zip", 40
+    )
 
-    old_backup.touch()
-    recent_backup.touch()
-
-    old_time = datetime.now().timestamp() - (40 * 86400)
-    recent_time = datetime.now().timestamp() - (5 * 86400)
-
-    os.utime(old_backup, (old_time, old_time))
-    os.utime(recent_backup, (recent_time, recent_time))
+    recent_backup = create_backup_with_age(
+        tmp_path, "backup_recente.zip", 5
+    )
 
     old_backups = classify_backups([old_backup, recent_backup], 30)
 
@@ -122,16 +118,16 @@ def test_classify_old_and_recent_backups(tmp_path):
 
 def test_classify_future_and_old_backups(tmp_path):
     future_backup = tmp_path / "backup_futuro.zip"
-    old_backup = tmp_path / "backup_antigo.zip"
+
+    old_backup = create_backup_with_age(
+    tmp_path, "backup_antigo.zip", 40
+    )
 
     future_backup.touch()
-    old_backup.touch()
 
     future_time = datetime.now().timestamp() + 86400
-    old_time = datetime.now().timestamp() - (40 * 86400)
 
     os.utime(future_backup, (future_time, future_time))
-    os.utime(old_backup, (old_time, old_time))
 
     old_backups = classify_backups([future_backup, old_backup], 30)
 
@@ -163,16 +159,12 @@ def test_delete_empty_list():
 def test_cleanup_all_old_backups(tmp_path):
     days_list = [90, 80, 70, 60, 50, 40, 35, 32]
 
-    backups = []
-
-    for days in days_list:
-        backup = tmp_path / f"backup_{days}_dias.zip"
-        backup.touch()
-
-        old_time = datetime.now().timestamp() - (days * 86400)
-        os.utime(backup, (old_time, old_time))
-
-        backups.append(backup)
+    backups = [
+        create_backup_with_age(
+            tmp_path, f"backup_{days}_dias.zip", days
+    )
+    for days in days_list
+    ]
 
     old_backups = classify_backups(backups, 30)
     delete_old_backups(old_backups)
@@ -204,11 +196,9 @@ def test_check_old_backups_single_backup(monkeypatch, tmp_path):
         lambda: {"retention_days": 30, "cleanup_on_startup": False}
     )
 
-    backup = tmp_path / "backup_antigo.zip"
-    backup.touch()
-
-    old_time = datetime.now().timestamp() - (40 * 86400)
-    os.utime(backup, (old_time, old_time))
+    backup = create_backup_with_age(
+    tmp_path, "backup_antigo.zip", 40
+    )
 
     monkeypatch.setattr("cleanup.get_backups", lambda: [backup])
     check_old_backups()
@@ -223,17 +213,13 @@ def test_check_old_backups_mixed(monkeypatch, tmp_path):
         lambda: {"retention_days": 30, "cleanup_on_startup": False}
     )
 
-    old_backup = tmp_path / "backup_antigo.zip"
-    recent_backup = tmp_path / "backup_recente.zip"
+    old_backup = create_backup_with_age(
+    tmp_path, "backup_antigo.zip", 40
+    )
 
-    old_backup.touch()
-    recent_backup.touch()
-
-    old_time = datetime.now().timestamp() - (40 * 86400)
-    recent_time = datetime.now().timestamp() - (5 * 86400)
-
-    os.utime(old_backup, (old_time, old_time))
-    os.utime(recent_backup, (recent_time, recent_time))
+    recent_backup = create_backup_with_age(
+    tmp_path, "backup_recente.zip", 5
+    )
 
     monkeypatch.setattr(
         "cleanup.get_backups",

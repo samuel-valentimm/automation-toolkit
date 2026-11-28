@@ -40,7 +40,21 @@ def run_config_recovery():
 
     except ValueError as error:
         print(f"\nErro ao carregar a configuracao: {error}")
-        return
+        print("\n1. Restaurar configuracao padrao")
+        print("2. Voltar")
+
+        choice = input("\nEscolha uma opcao: ")
+
+        while choice not in ("1", "2"):
+            print("\nOpcao invalida! Tente novamente.")
+            choice = input("\nEscolha uma opcao: ")
+
+        if choice == "2":
+            return
+
+        reset_config()
+        print("\nConfiguracao restaurada para os valores padroes!")
+        return True
 
     if config is None:
         print("\nNenhuma configuracao encontrada para recuperar.")
@@ -78,6 +92,16 @@ def run_config_recovery():
     if ("estrutura" in invalid_fields and choice == "2") or ( "estrutura" not in invalid_fields and choice == "3"):
         print("\nRetornando ao menu...")
         return
+
+    if choice == "1"and "estrutura" not in invalid_fields:
+        repair_config(config)
+        print("\nConfiguracao corrigida com sucesso!")
+
+    else:
+        reset_config()
+        print("\nConfiguracao restaurada para os valores padroes!")
+
+    return True
 
 
 def show_config_menu():
@@ -276,7 +300,10 @@ def main():
                     run_status()
 
                 case "3":
-                    print("\nRecuperacao de configuracao ainda nao implementada.")
+                    recovered = run_config_recovery()
+
+                    if recovered:
+                        restricted_mode = False
 
                 case "4":
                     print("\nEncerrando Automation Toolkit...")
