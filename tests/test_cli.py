@@ -213,3 +213,45 @@ def test_main_runs_automatic_cleanup(monkeypatch):
     cli.main()
 
     assert cleanup_called is True
+
+
+def test_select_backup_directory(monkeypatch):
+    selected_path = "C:/Users/Public"
+
+    monkeypatch.setattr(
+        cli.filedialog,
+        "askdirectory",
+        lambda title: selected_path
+    )
+
+    result = cli.select_backup_directory()
+
+    assert result == selected_path
+
+
+def test_run_backup_cancel_selection(monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda _: "2")
+    monkeypatch.setattr(cli, "select_backup_directory", lambda: "")
+
+    monkeypatch.setattr(
+        cli, "create_backup",
+        lambda _: pytest.fail("O backup nao deveria ser criado.")
+    )
+
+    cli.run_backup()
+
+
+def test_run_backup_manual_path(monkeypatch):
+    source = "C:/Users/Public"
+    expected_backup = "C:/backups/backup_teste.zip"
+
+    inputs = iter(["1", source])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    def mock_create_backup(path):
+        assert path == source
+        return expected_backup
+
+    monkeypatch.setattr(cli, "create_backup", mock_create_backup)
+
+    cli.run_backup()

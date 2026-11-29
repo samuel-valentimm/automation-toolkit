@@ -1,6 +1,7 @@
 from backup import create_backup
 from datetime import datetime
 from logger import logger
+from tkinter import filedialog
 from cleanup import check_old_backups, get_backups
 from config import (
     load_config,
@@ -203,8 +204,37 @@ def get_user_choice():
     return choice
 
 
+def select_backup_directory():
+    return filedialog.askdirectory(
+        title = "Selecione a pasta para o backup"
+    )
+
+
 def run_backup():
-    source = input("\nInforme o diretorio para o backup: ")
+    print("\n========== CRIAR BACKUP ==========")
+    print("1. Digitar o caminho da pasta")
+    print("2. Selecionar pasta pelo Windows")
+    print("3. Voltar")
+
+    choice = input("\nEscolha uma opcao: ")
+
+    match choice:
+        case "1":
+            source = input("\nInforme o diretorio para o backup: ")
+
+        case "2":
+            source = select_backup_directory()
+
+        case "3":
+            return
+
+        case _:
+            print("\nOpcao invalida!")
+            return
+
+    if not source:
+        print("\nSelecao cancelada.")
+        return
 
     try:
         backup = create_backup(source)
