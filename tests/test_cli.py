@@ -1,4 +1,5 @@
 import sys
+import os
 import pytest
 from pathlib import Path
 
@@ -255,3 +256,85 @@ def test_run_backup_manual_path(monkeypatch):
     monkeypatch.setattr(cli, "create_backup", mock_create_backup)
 
     cli.run_backup()
+
+
+def test_run_status(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "cli.load_config",
+        lambda: {
+            "retention_days": 30,
+            "cleanup_on_startup": False
+        }
+    )
+
+    monkeypatch.setattr("cli.get_backups", lambda: [])
+
+    cli.run_status()
+
+    captured = capsys.readouterr()
+
+    assert "Configuracao: Valida" in captured.out
+    assert "Periodo de retencao: 30 dias" in captured.out
+    assert "Limpeza automatica: Desativada" in captured.out
+    assert "Quantidade de backups: 0" in captured.out
+    assert "Backup mais recente: Nenhum" in captured.out
+
+
+def test_run_status_invalid_config(monkeypatch, capsys):
+    def raise_error():
+        raise ValueError("Configuracao invalida")
+
+    monkeypatch.setattr("cli.load_config", raise_error)
+    monkeypatch.setattr("cli.get_backups", lambda: [])
+
+    cli.run_status()
+
+    captured = capsys.readouterr()
+
+    assert "Configuracao: Invalida" in captured.out
+    assert "Quantidade de backups: 0" in captured.out
+
+
+def test_run_status_missing_config(monkeypatch, capsys):
+    monkeypatch.setattr("cli.load_config", lambda: None)
+    monkeypatch.setattr("cli.get_backups", lambda: [])
+
+    cli.run_status()
+
+    captured = capsys.readouterr()
+
+    assert "Configuracao: Nao configurada" in captured.out
+    assert "Quantidade de backups: 0" in captured.out
+
+
+def test_run_status_with_backups(monkeypatch, capsys, tmp_path):
+    backup1 = tmp_path / "backup_1.zip"
+    backup2 = tmp_path / "backup_2.zip"
+
+    backup1.write_bytes(b"12345")
+    backup2.write_bytes(b"1234567890")
+
+    os.utime(backup1, (1000000000, 1000000000))
+    os.utime(backup2, (1100000000, 1100000000))
+
+    monkeypatch.setattr(
+        "cli.load_config",
+        lambda: {
+            "retention_days": 30,
+            "cleanup_on_startup": False
+        }
+    )
+    monkeypatch.setattr(
+        "cli.get_backups",
+        lambda: [backup1, backup2]
+    )
+
+    cli.run_status()
+
+    captured = capsys.readouterr()
+
+    assert "Quantidade de backups: 2" in captured.out
+    assert "Backup mais recente:" in captured.out
+    assert "Data do ultimo backup:" in captured.out
+    assert "Espaco ocupado: 0.01 KB" in captured.out
+    assert "backup_2.zip" in captured.out

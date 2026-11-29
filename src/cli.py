@@ -1,6 +1,7 @@
 from backup import create_backup
 from datetime import datetime
 from logger import logger
+from paths import data_dir
 from tkinter import filedialog
 from cleanup import check_old_backups, get_backups
 from config import (
@@ -266,34 +267,60 @@ def run_cleanup():
     print("\nProcesso de limpeza finalizado.")
 
 
+
 def run_status():
+    try:
+        config = load_config()
+
+    except ValueError:
+        config = None
+        config_status = "Invalida"
+
+    else:
+        config_status = "Nao configurada" if config is None else "Valida"
+
     backups = get_backups()
-
-    if not backups:
-        print("\nNehum backup encontrado.")
-        return
-
     total_backups = len(backups)
-    latest_backup  = max(
-        backups,
-        key = lambda backup: backup.stat().st_mtime
-    )
-
-    latest_date = datetime.fromtimestamp(
-        latest_backup.stat().st_mtime
-    ).strftime("%d/%m/%Y %H:%M:%S")
 
     total_size = sum(
         backup.stat().st_size for backup in backups
     )
-    total_size_mb = total_size / (1024 * 1024)
 
-    print("\n========== STATUS DOS BACKUPS ==========")
-    print(f"Quantidade de backups: {total_backups}")
-    print(f"Backup mais recente: {latest_backup.name}")
-    print(f"Data do último backup: {latest_date}")
-    print(f"Espaço ocupado: {total_size_mb:.2f} MB")
-    print("========================================")
+    if total_size >= 1024 * 1024:
+        size_display = f"{total_size / (1024 * 1024):.2f} MB"
+    else:
+        size_display = f"{total_size / 1024:.2f} KB"
+
+    print("\n========== STATUS DO AUTOMATION TOOLKIT ==========")
+    print(f"Diretorio de dados: {data_dir}")
+    print(f"Configuracao: {config_status}")
+
+    if config is not None:
+        print(f"Periodo de retencao: {config['retention_days']} dias")
+
+        cleanup_status = "Ativada" if config["cleanup_on_startup"] else "Desativada"
+        print(f"Limpeza automatica: {cleanup_status}")
+
+    print(f"\nQuantidade de backups: {total_backups}")
+
+    if backups:
+        latest_backup = max(
+            backups,
+            key=lambda backup: backup.stat().st_mtime
+        )
+
+        latest_date = datetime.fromtimestamp(
+            latest_backup.stat().st_mtime
+        ).strftime("%d/%m/%Y %H:%M:%S")
+
+        print(f"Backup mais recente: {latest_backup.name}")
+        print(f"Data do ultimo backup: {latest_date}")
+
+    else:
+        print("Backup mais recente: Nenhum")
+
+    print(f"Espaco ocupado: {size_display}")
+    print("==================================================")
 
 
 def main():
