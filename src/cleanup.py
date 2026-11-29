@@ -1,15 +1,11 @@
-from pathlib import Path
 from datetime import datetime, timedelta
 from logger import logger
 from config import load_config
+from paths import backup_dir
 
 
 def get_backups():
-    project_root = Path(__file__).resolve().parent.parent
-    backup_dir = project_root / "backups"
-
     backups = list(backup_dir.glob("*.zip"))
-
     return backups
 
 
@@ -30,7 +26,6 @@ def get_backup_age(backup):
 
 def handle_empty_or_single_backup(backups, retention_days):
     if not backups:
-        logger.info("Nenhum backup encontrado.")
         return True
 
     if len(backups) == 1:
@@ -38,10 +33,6 @@ def handle_empty_or_single_backup(backups, retention_days):
         age = get_backup_age(backup)
 
         if age is None:
-            logger.warning(
-                f"Backup preservado por data inconsistente: {backup.name}."
-            )
-            
             return True
         
         if age > timedelta(days=retention_days):
@@ -49,8 +40,6 @@ def handle_empty_or_single_backup(backups, retention_days):
                 f"O unico backup esta fora do prazo. "
                 f"Preservando por seguranca: {backup.name}"
             )
-        else:
-            logger.info(f"Existe apenas um backup dentro do prazo: {backup.name}")
 
         return True
 
@@ -65,11 +54,8 @@ def classify_backups(backups, retention_days):
         age = get_backup_age(backup)
 
         if age is None:
-            logger.info(f"Backup preservado por data inconsistente: {backup.name}")
             continue
         
-        logger.info(f"Verificando arquivo: {backup.name} | Idade: {age}")
-
         if backup == latest_backup:
 
             if age > timedelta(days = retention_days):
@@ -77,15 +63,9 @@ def classify_backups(backups, retention_days):
                     "Todos os backups estao fora do prazo. "
                     f"Preservando o mais recente: {backup.name}"
                 )
-            else: 
-                logger.info(f"Backup mais recente preservado: {backup.name}")
 
         elif age > timedelta(days = retention_days):
             old_backups.append(backup) 
-            logger.info(f"Backup antigo identificado: {backup.name}")
-
-        else:
-            logger.info(f"Backup dentro do prazo: {backup.name}")
 
     return old_backups
 
@@ -105,30 +85,62 @@ def check_old_backups():
 
     retention_days = config["retention_days"]
 
-    backups = get_backups()
+    try:
+        backups = get_backups()
 
-    if handle_empty_or_single_backup(backups, retention_days):
-        return
+        if handle_empty_or_single_backup(backups, retention_days):
+            logger.info(
+                "Resumo da limpeza | "
+                f"Retencao: {retention_days} dias | "
+                f"Backups encontrados: {len(backups)} | "
+                f"Removidos: 0 | "
+                f"Preservados: {len(backups)} | "
+                f"Falhas: 0"
+            )
+            return
 
-    old_backups = classify_backups(backups, retention_days)
+        old_backups = classify_backups(backups, retention_days)
+        removed, failed = delete_old_backups(old_backups)
+        preserved = len(backups) - removed - failed
 
-    logger.info(f"Backups antigos encontrados: {len(backups)}")
+        logger.info(
+            "Resumo da limpeza | "
+            f"Retencao: {retention_days} dias | "
+            f"Backups encontrados: {len(backups)} | "
+            f"Removidos: {removed} | "
+            f"Preservados: {preserved} | "
+            f"Falhas: {failed}"
+        )
 
-    delete_old_backups(old_backups)
-    
+    except Exception:
+        logger.exception("Erro inesperado durante a limpeza dos backups.")
+
+        print(
+            "\nOcorreu um erro inesperado durante a limpeza. "
+            "Consulte o arquivo de log."
+        )
+
 
 def delete_old_backups(old_backups):
+    removed = 0
+    failed = 0
+
     for backup in old_backups:
 
         try:
             backup.unlink()
-            logger.info(f"Backup removido com sucesso: {backup.name}")
+            removed += 1
 
         except FileNotFoundError:
+            failed += 1
             logger.warning(f"Backup nao encontrado para exclusao: {backup.name}")
 
         except OSError:
+            failed += 1
             logger.exception(f"Erro ao remover o backup: {backup.name}")
+
+    return removed, failed
+
 
 if __name__ == "__main__":
     check_old_backups()

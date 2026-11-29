@@ -257,3 +257,27 @@ def test_check_old_backups_invalid_config(monkeypatch, tmp_path):
     check_old_backups()
 
     assert backup.exists()
+
+
+def test_check_old_backups_unexpected_error(monkeypatch, capsys, caplog):
+    monkeypatch.setattr(
+        "cleanup.load_config",
+        lambda: {"retention_days": 30, "cleanup_on_startup": False}
+    )
+
+    def raise_error():
+        raise RuntimeError("Erro simulado")
+
+    monkeypatch.setattr("cleanup.get_backups", raise_error)
+
+    check_old_backups()
+
+    captured = capsys.readouterr()
+
+    assert any(
+        record.exc_info is not None
+        and "Erro inesperado durante a limpeza" in record.message
+        for record in caplog.records
+    )
+
+    assert "Ocorreu um erro inesperado durante a limpeza" in captured.out
