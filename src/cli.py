@@ -3,6 +3,7 @@ from datetime import datetime
 from logger import logger
 from paths import data_dir
 from tkinter import filedialog
+from metadata import load_all_metadata
 from cleanup import check_old_backups, get_backups
 from config import (
     load_config,
@@ -291,6 +292,19 @@ def run_status():
     else:
         size_display = f"{total_size / 1024:.2f} KB"
 
+    metadata_list = load_all_metadata()
+    metadata_by_backup = {
+        metadata["backup_name"]: metadata
+        for metadata in metadata_list
+    }
+
+    backups_with_metadata = sum(
+        backup.name in metadata_by_backup
+        for backup in backups
+    )
+
+    backups_without_metadata = total_backups - backups_with_metadata
+
     print("\n========== STATUS DO AUTOMATION TOOLKIT ==========")
     print(f"Diretorio de dados: {data_dir}")
     print(f"Configuracao: {config_status}")
@@ -298,7 +312,9 @@ def run_status():
     if config is not None:
         print(f"Periodo de retencao: {config['retention_days']} dias")
 
-        cleanup_status = "Ativada" if config["cleanup_on_startup"] else "Desativada"
+        cleanup_status = (
+            "Ativada" if config["cleanup_on_startup"] else "Desativada"
+        )
         print(f"Limpeza automatica: {cleanup_status}")
 
     print(f"\nQuantidade de backups: {total_backups}")
@@ -309,17 +325,55 @@ def run_status():
             key=lambda backup: backup.stat().st_mtime
         )
 
-        latest_date = datetime.fromtimestamp(
-            latest_backup.stat().st_mtime
-        ).strftime("%d/%m/%Y %H:%M:%S")
+        latest_metadata = metadata_by_backup.get(latest_backup.name)
 
         print(f"Backup mais recente: {latest_backup.name}")
-        print(f"Data do ultimo backup: {latest_date}")
+
+        if latest_metadata:
+            created_at = datetime.fromisoformat(
+                latest_metadata["created_at"]
+            )
+
+            print(
+                f"Data do ultimo backup: "
+                f"{created_at.strftime('%d/%m/%Y %H:%M:%S')}"
+            )
+            print(f"Origem: {latest_metadata['source']}")
+            print(
+                f"Arquivos incluidos: "
+                f"{latest_metadata['file_count']}"
+            )
+
+            backup_size = latest_metadata["size_bytes"]
+
+            if backup_size >= 1024 * 1024:
+                backup_size_display = (
+                    f"{backup_size / (1024 * 1024):.2f} MB"
+                )
+            else:
+                backup_size_display = f"{backup_size / 1024:.2f} KB"
+
+            print(f"Tamanho do ultimo backup: {backup_size_display}")
+
+        else:
+            latest_date = datetime.fromtimestamp(
+                latest_backup.stat().st_mtime
+            ).strftime("%d/%m/%Y %H:%M:%S")
+
+            print(f"Data do ultimo backup: {latest_date}")
+            print("Metadados do ultimo backup: Indisponiveis")
 
     else:
         print("Backup mais recente: Nenhum")
 
-    print(f"Espaco ocupado: {size_display}")
+    print("\n========== AUDITORIA DE METADADOS ==========")
+    print(f"Backups com metadados validos: {backups_with_metadata}")
+    print(
+        f"Backups sem metadados ou com metadados invalidos: "
+        f"{backups_without_metadata}"
+    )
+
+    print(f"\nEspaco ocupado: {size_display}")
     print("==================================================")
 
 

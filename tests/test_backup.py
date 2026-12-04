@@ -1,7 +1,7 @@
 import sys 
 from zipfile import ZipFile
 from pathlib import Path
-
+import json
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
@@ -44,6 +44,36 @@ def test_create_backup_success(tmp_path):
 
     assert backup.exists()
     assert backup.suffix == ".zip"
+
+
+def test_create_backup_metadata(tmp_path, monkeypatch):
+    source = tmp_path / "arquivos"
+    source.mkdir()
+    (source / "documento.txt").write_text("Conteudo de teste")
+
+    backup_dir = tmp_path / "backups"
+    metadata_dir = tmp_path / "metadata"
+
+    backup_dir.mkdir()
+    metadata_dir.mkdir()
+
+    monkeypatch.setattr(backup, "backup_dir", backup_dir)
+    monkeypatch.setattr(backup, "metadata_dir", metadata_dir)
+
+    backup_path = create_backup(source)
+
+    metadata_path = metadata_dir / f"{backup_path.stem}.json"
+
+    assert metadata_path.exists()
+
+    with open(metadata_path, "r", encoding="utf-8") as file:
+        metadata = json.load(file)
+
+    assert metadata["backup_name"] == backup_path.name
+    assert metadata["source"] == str(source)
+    assert metadata["file_count"] == 1
+    assert metadata["size_bytes"] == backup_path.stat().st_size
+    assert "created_at" in metadata
 
 
 def test_create_backup_contains_files(tmp_path):
@@ -95,5 +125,28 @@ def test_create_backup_error_cleanup(monkeypatch, tmp_path):
     assert len(created_backup_paths) == 1
     assert not created_backup_paths[0].exists()
 
-    
-    
+
+def test_create_backup_metadata_error_cleanup(monkeypatch, tmp_path):
+    source = tmp_path / "arquivos"
+    source.mkdir()
+    (source / "documento.txt").write_text("Teste")
+
+    backup_dir = tmp_path / "backups"
+    metadata_dir = tmp_path / "metadata"
+
+    backup_dir.mkdir()
+    metadata_dir.mkdir()
+
+    monkeypatch.setattr(backup, "backup_dir", backup_dir)
+    monkeypatch.setattr(backup, "metadata_dir", metadata_dir)
+
+    def simulate_error(*args, **kwargs):
+        raise OSError("Erro ao salvar metadados")
+
+    monkeypatch.setattr(backup.json, "dump", simulate_error)
+
+    with pytest.raises(OSError, match="Erro ao salvar metadados"):
+        create_backup(source)
+
+    assert list(backup_dir.iterdir()) == []
+    assert list(metadata_dir.iterdir()) == []

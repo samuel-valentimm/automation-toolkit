@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from logger import logger
 from config import load_config
-from paths import backup_dir
+from paths import backup_dir, metadata_dir
 
 
 def get_backups():
@@ -133,14 +133,30 @@ def delete_old_backups(old_backups):
 
         except FileNotFoundError:
             failed += 1
-            logger.warning(f"Backup nao encontrado para exclusao: {backup.name}")
+            logger.warning(
+                f"Backup nao encontrado para exclusao: {backup.name}"
+            )
+            continue
 
         except OSError:
             failed += 1
-            logger.exception(f"Erro ao remover o backup: {backup.name}")
+            logger.exception(
+                f"Erro ao remover o backup: {backup.name}"
+            )
+            continue
+
+        metadata_path = metadata_dir / f"{backup.stem}.json"
+
+        try:
+            metadata_path.unlink()
+
+        except FileNotFoundError:
+            pass
+
+        except OSError:
+            logger.exception(
+                f"Backup removido, mas nao foi possivel remover "
+                f"os metadados: {metadata_path.name}"
+            )
 
     return removed, failed
-
-
-if __name__ == "__main__":
-    check_old_backups()

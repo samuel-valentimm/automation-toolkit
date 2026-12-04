@@ -1,12 +1,13 @@
 import sys
 import os
 import pytest
+import json
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import cli
-
+import metadata
 
 def mock_invalid_config():
     raise ValueError("Configuracao invalida")
@@ -268,6 +269,7 @@ def test_run_status(monkeypatch, capsys):
     )
 
     monkeypatch.setattr("cli.get_backups", lambda: [])
+    monkeypatch.setattr(cli, "load_all_metadata", lambda: [])
 
     cli.run_status()
 
@@ -286,6 +288,7 @@ def test_run_status_invalid_config(monkeypatch, capsys):
 
     monkeypatch.setattr("cli.load_config", raise_error)
     monkeypatch.setattr("cli.get_backups", lambda: [])
+    monkeypatch.setattr(cli, "load_all_metadata", lambda: [])
 
     cli.run_status()
 
@@ -298,6 +301,7 @@ def test_run_status_invalid_config(monkeypatch, capsys):
 def test_run_status_missing_config(monkeypatch, capsys):
     monkeypatch.setattr("cli.load_config", lambda: None)
     monkeypatch.setattr("cli.get_backups", lambda: [])
+    monkeypatch.setattr(cli, "load_all_metadata", lambda: [])
 
     cli.run_status()
 
@@ -328,6 +332,7 @@ def test_run_status_with_backups(monkeypatch, capsys, tmp_path):
         "cli.get_backups",
         lambda: [backup1, backup2]
     )
+    monkeypatch.setattr(cli, "load_all_metadata", lambda: [])
 
     cli.run_status()
 

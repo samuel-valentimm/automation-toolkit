@@ -144,6 +144,111 @@ def test_delete_old_backups(tmp_path):
     assert not backup.exists()
 
 
+def test_delete_old_backup_and_metadata(tmp_path, monkeypatch):
+    backup_dir = tmp_path / "backups"
+    metadata_dir = tmp_path / "metadata"
+
+    backup_dir.mkdir()
+    metadata_dir.mkdir()
+
+    backup = backup_dir / "backup_teste.zip"
+    metadata = metadata_dir / "backup_teste.json"
+
+    backup.touch()
+    metadata.touch()
+
+    monkeypatch.setattr("cleanup.metadata_dir", metadata_dir)
+
+    removed, failed = delete_old_backups([backup])
+
+    assert removed == 1
+    assert failed == 0
+    assert not backup.exists()
+    assert not metadata.exists()
+
+
+def test_delete_backup_without_metadata(tmp_path, monkeypatch):
+    metadata_dir = tmp_path / "metadata"
+    metadata_dir.mkdir()
+
+    backup = tmp_path / "backup_teste.zip"
+    backup.touch()
+
+    monkeypatch.setattr("cleanup.metadata_dir", metadata_dir)
+
+    removed, failed = delete_old_backups([backup])
+
+    assert removed == 1
+    assert failed == 0
+    assert not backup.exists()
+
+
+def test_delete_backup_metadata_failure(tmp_path, monkeypatch):
+    metadata_dir = tmp_path / "metadata"
+    metadata_dir.mkdir()
+
+    backup = tmp_path / "backup_teste.zip"
+    metadata = metadata_dir / "backup_teste.json"
+
+    backup.touch()
+    metadata.touch()
+
+    monkeypatch.setattr("cleanup.metadata_dir", metadata_dir)
+
+    def fail_metadata_deletion():
+        raise PermissionError("Acesso negado")
+
+    monkeypatch.setattr(
+        metadata.__class__,
+        "unlink",
+        lambda self, *args, **kwargs: (
+            fail_metadata_deletion()
+            if self == metadata
+            else Path.unlink(self, *args, **kwargs)
+        )
+    )
+
+    removed, failed = delete_old_backups([backup])
+
+    assert removed == 1
+    assert failed == 0
+    assert not backup.exists()
+    assert metadata.exists()
+
+
+def test_delete_backup_failure_preserves_metadata(tmp_path, monkeypatch):
+    metadata_dir = tmp_path / "metadata"
+    metadata_dir.mkdir()
+
+    backup = tmp_path / "backup_teste.zip"
+    metadata = metadata_dir / "backup_teste.json"
+
+    backup.touch()
+    metadata.touch()
+
+    monkeypatch.setattr("cleanup.metadata_dir", metadata_dir)
+
+    def fail_backup_deletion():
+        raise PermissionError("Acesso negado")
+
+    monkeypatch.setattr(
+        backup.__class__,
+        "unlink",
+        lambda self, *args, **kwargs: (
+            fail_backup_deletion()
+            if self == backup
+            else Path.unlink(self, *args, **kwargs)
+        )
+    )
+
+    removed, failed = delete_old_backups([backup])
+
+    assert removed == 0
+    assert failed == 1
+    assert backup.exists()
+    assert metadata.exists()
+
+
 def test_delete_missing_backup(tmp_path):
     backup = tmp_path / "backup_inexistente.zip"
 
