@@ -150,7 +150,7 @@ def test_recovery_without_config(monkeypatch):
     "choices, recovery_result, expected_menus",
     [
         (["4"], None, ["restricted"]),
-        (["3", "5"], True, ["restricted", "normal"]),
+        (["3", "6"], True, ["restricted", "normal"]),
         (["3", "4"], None, ["restricted", "restricted"])
     ]
 )
@@ -210,7 +210,7 @@ def test_main_runs_automatic_cleanup(monkeypatch):
     monkeypatch.setattr(cli, "check_old_backups", mock_cleanup)
 
     monkeypatch.setattr(cli, "show_menu", lambda: None)
-    monkeypatch.setattr(cli, "get_user_choice", lambda: "5")
+    monkeypatch.setattr(cli, "get_user_choice", lambda: "6")
 
     cli.main()
 
@@ -343,3 +343,47 @@ def test_run_status_with_backups(monkeypatch, capsys, tmp_path):
     assert "Data do ultimo backup:" in captured.out
     assert "Espaco ocupado: 0.01 KB" in captured.out
     assert "backup_2.zip" in captured.out
+
+
+def test_run_integrity_check_without_backups(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "get_backups", lambda: [])
+
+    monkeypatch.setattr(
+        cli,
+        "verify_backup",
+        lambda _: pytest.fail("Nenhum backup deveria ser verificado.")
+    )
+
+    cli.run_integrity_check()
+
+    captured = capsys.readouterr()
+
+    assert "Nenhum backup encontrado para verificar." in captured.out
+
+
+def test_run_integrity_check_with_backups(monkeypatch, capsys, tmp_path):
+    backup1 = tmp_path / "backup_valido.zip"
+    backup2 = tmp_path / "backup_corrompido.zip"
+
+    backup1.touch()
+    backup2.touch()
+
+    monkeypatch.setattr(
+        cli, "get_backups",
+        lambda: [backup1, backup2]
+    )
+
+    results = iter([True, False])
+
+    monkeypatch.setattr(
+        cli, "verify_backup",
+        lambda _: next(results)
+    )
+
+    cli.run_integrity_check()
+
+    captured = capsys.readouterr()
+
+    assert "Backups verificados: 2" in captured.out
+    assert "Backups integros: 1" in captured.out
+    assert "Backups corrompidos ou nao verificaveis: 1" in captured.out

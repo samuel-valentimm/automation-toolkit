@@ -1,6 +1,7 @@
 from backup import create_backup
 from datetime import datetime
 from logger import logger
+from integrity import verify_backup
 from paths import data_dir
 from tkinter import filedialog
 from metadata import load_all_metadata
@@ -24,7 +25,8 @@ def show_menu():
     print("2. Limpar backups antigos")
     print("3. Consultar status")
     print("4. Configuracoes")
-    print("5. Sair")
+    print("5. Verificar integridade dos backups")
+    print("6. Sair")
 
 def show_restricted_menu():
     print("\n==============================")
@@ -268,6 +270,39 @@ def run_cleanup():
     print("\nProcesso de limpeza finalizado.")
 
 
+def run_integrity_check():
+    backups = get_backups()
+
+    if not backups:
+        print("\nNenhum backup encontrado para verificar.")
+        return
+
+    print("\n========== VERIFICACAO DE INTEGRIDADE ==========")
+
+    verified = 0
+    intact = 0
+    corrupted = 0
+
+    for backup in backups:
+        print(f"\nVerificando: {backup.name}")
+
+        result = verify_backup(backup)
+        verified += 1
+
+        if result:
+            intact += 1
+            print("Resultado: Integro")
+
+        else:
+            corrupted += 1
+            print("Resultado: Corrompido ou impossivel de verificar")
+
+    print("\n========== RESUMO DA VERIFICACAO ==========")
+    print(f"Backups verificados: {verified}")
+    print(f"Backups integros: {intact}")
+    print(f"Backups corrompidos ou nao verificaveis: {corrupted}")
+    print("===========================================")
+
 
 def run_status():
     try:
@@ -439,6 +474,9 @@ def main():
                     show_config_menu()
 
                 case "5":
+                    run_integrity_check()
+
+                case "6":
                     print("\nEncerrando Automation Toolkit...")
                     break
 
