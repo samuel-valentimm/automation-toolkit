@@ -1,8 +1,9 @@
 from logger import logger
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from datetime import datetime
 from paths import backup_dir, metadata_dir
+from progress import show_progress, suppress_console_logs
 import json
 
 
@@ -32,9 +33,39 @@ def create_backup(source):
             f"Arquivos encontrados: {len(files)}"
         )
 
+        
+        total_size = sum(file.stat().st_size for file in files)
+        processed_size = 0
+        chunk_size = 1024 * 1024  # 1 MB
+
         with ZipFile(backup_path, "w", ZIP_DEFLATED) as zip_file:
-            for file in files:
-                zip_file.write(file, file.relative_to(source_path))
+            with suppress_console_logs():
+                for file in files:
+                    relative_path = file.relative_to(source_path)
+
+                    zip_info = ZipInfo.from_file(
+                        file,
+                        relative_path.as_posix()
+                    )
+                    zip_info.compress_type = ZIP_DEFLATED
+
+                    with file.open("rb") as source_file:
+                        with zip_file.open(zip_info, "w") as zip_entry:
+                            while True:
+                                chunk = source_file.read(chunk_size)
+
+                                if not chunk:
+                                    break
+
+                                zip_entry.write(chunk)
+                                processed_size += len(chunk)
+
+                                show_progress(
+                                    processed_size,
+                                    total_size,
+                                    prefix="Criando backup",
+                                    size_mode=True
+                                )
 
         backup_size = backup_path.stat().st_size
 

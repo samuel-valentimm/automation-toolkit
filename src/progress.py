@@ -1,8 +1,22 @@
+
 import logging
 from contextlib import contextmanager
 
 
-def show_progress(current, total, prefix="Progresso"):
+def format_size(size_bytes):
+    if size_bytes >= 1024 ** 3:
+        return f"{size_bytes / (1024 ** 3):.2f} GB"
+
+    if size_bytes >= 1024 ** 2:
+        return f"{size_bytes / (1024 ** 2):.2f} MB"
+
+    if size_bytes >= 1024:
+        return f"{size_bytes / 1024:.2f} KB"
+
+    return f"{size_bytes} B"
+
+
+def show_progress(current, total, prefix="Progresso", size_mode=False):
     if total <= 0:
         return
 
@@ -12,9 +26,16 @@ def show_progress(current, total, prefix="Progresso"):
     filled = int(bar_length * current // total)
     bar = "█" * filled + "░" * (bar_length - filled)
 
+    if size_mode:
+        progress_text = (
+            f"({format_size(current)} / {format_size(total)})"
+        )
+    else:
+        progress_text = f"({current}/{total})"
+
     print(
         f"\r{prefix}: [{bar}] "
-        f"{percentage:.1f}% ({current}/{total})",
+        f"{percentage:.1f}% {progress_text}",
         end="",
         flush=True
     )
