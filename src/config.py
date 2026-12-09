@@ -1,4 +1,5 @@
 from paths import config_file, config_backup_dir
+from logger import logger
 import json
 import shutil
 from datetime import datetime
@@ -21,6 +22,10 @@ def backup_config():
 
     shutil.copy2(config_file, backup_file)
 
+    logger.info(
+        f"Backup da configuracao criado: {backup_file.name}"
+    )
+
     return backup_file
 
 
@@ -29,6 +34,8 @@ def reset_config():
 
     config = DEFAULT_CONFIG.copy()
     save_config(config)
+
+    logger.warning("Configuracao restaurada para os valores padrao.")
 
     return config 
 
@@ -42,6 +49,11 @@ def save_config(config):
     with open(config_file, "w", encoding = "utf-8") as file:
         json.dump(config, file, indent = 4)
 
+    logger.info(
+        f"Configuracao salva | Retencao: {config['retention_days']} dias | "
+        f"Limpeza automatica: {'Ativada' if config['cleanup_on_startup'] else 'Desativada'}"
+    )
+
 
 def load_config_raw():
     if not config_file.exists():
@@ -52,6 +64,7 @@ def load_config_raw():
             return json.load(file)
 
     except json.JSONDecodeError:
+        logger.error("O arquivo de configuracao esta corrompido.")
         raise ValueError("O arquivo de configuracao esta corrompido.")
     
 
@@ -62,6 +75,12 @@ def load_config():
         return None
 
     if not validate_config(config):
+        invalid_fields = get_invalid_config_fields(config)
+
+        logger.error(
+            f"Configuracao invalida | Campos: {', '.join(invalid_fields)}"
+        )
+
         raise ValueError("Arquivo de configuracao possui valores invalidos.")
 
     return config
@@ -101,6 +120,11 @@ def repair_config(config):
 
     backup_config()
     save_config(repaired_config)
+
+    logger.warning(
+        f"Configuracao recuperada | Campos corrigidos: {', '.join(invalid_fields)}"
+    )
+
     return repaired_config
 
 

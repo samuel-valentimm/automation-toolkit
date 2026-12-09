@@ -267,7 +267,11 @@ def run_cleanup():
         return
     
     print("\nIniciando limpeza de backups antigos...")
+    logger.info("Limpeza manual de backups iniciada.")
+
     check_old_backups()
+
+    logger.info("Limpeza manual de backups finalizada.")
     print("\nProcesso de limpeza finalizado.")
 
 
@@ -420,6 +424,8 @@ def run_status():
 def main():
     restricted_mode = False
 
+    logger.info("Automation Toolkit iniciado.")
+
     try:
         config = load_config()
 
@@ -430,7 +436,12 @@ def main():
     else:
         if config is not None and config["cleanup_on_startup"]:
             print("\nExecutando limpeza automatica...")
+
+            logger.info("Limpeza automatica na inicializacao iniciada.")
+
             check_old_backups()
+
+            logger.info("Limpeza automatica na inicializacao finalizada.")
 
     while True:
         if restricted_mode:
@@ -458,6 +469,7 @@ def main():
 
                 case "4":
                     print("\nEncerrando Automation Toolkit...")
+                    logger.info("Automation Toolkit encerrado pelo usuario.")
                     break
 
                 case _:
@@ -483,6 +495,7 @@ def main():
 
                 case "6":
                     print("\nEncerrando Automation Toolkit...")
+                    logger.info("Automation Toolkit encerrado pelo usuario.")
                     break
 
                 case _:
