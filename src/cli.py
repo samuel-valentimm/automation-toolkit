@@ -4,6 +4,7 @@ from logger import logger
 from integrity import verify_backup
 from paths import data_dir
 from tkinter import filedialog
+from progress import show_progress, suppress_console_logs
 from metadata import load_all_metadata
 from cleanup import check_old_backups, get_backups
 from config import (
@@ -283,19 +284,23 @@ def run_integrity_check():
     intact = 0
     corrupted = 0
 
-    for backup in backups:
-        print(f"\nVerificando: {backup.name}")
+    total = len(backups)
 
-        result = verify_backup(backup)
-        verified += 1
+    with suppress_console_logs():
+        for backup in backups:
+            result = verify_backup(backup)
+            verified += 1
 
-        if result:
-            intact += 1
-            print("Resultado: Integro")
+            if result:
+                intact += 1
+            else:
+                corrupted += 1
 
-        else:
-            corrupted += 1
-            print("Resultado: Corrompido ou impossivel de verificar")
+            show_progress(
+                verified,
+                total,
+                "Verificando backups"
+            )
 
     print("\n========== RESUMO DA VERIFICACAO ==========")
     print(f"Backups verificados: {verified}")
