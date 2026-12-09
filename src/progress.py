@@ -1,4 +1,8 @@
-def show_progress(current, total, prefix = "Progresso"):
+import logging
+from contextlib import contextmanager
+
+
+def show_progress(current, total, prefix="Progresso"):
     if total <= 0:
         return
 
@@ -8,7 +12,8 @@ def show_progress(current, total, prefix = "Progresso"):
     filled = int(bar_length * current // total)
     bar = "█" * filled + "░" * (bar_length - filled)
 
-    print(  f"\r{prefix}: [{bar}] "
+    print(
+        f"\r{prefix}: [{bar}] "
         f"{percentage:.1f}% ({current}/{total})",
         end="",
         flush=True
@@ -17,9 +22,6 @@ def show_progress(current, total, prefix = "Progresso"):
     if current >= total:
         print()
 
-
-import logging
-from contextlib import contextmanager
 
 @contextmanager
 def suppress_console_logs():

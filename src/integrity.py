@@ -6,7 +6,7 @@ import zlib
 def verify_backup(backup):
     try:
         with ZipFile(backup, "r") as zip_file:
-            corrupted_file= zip_file.testzip()
+            corrupted_file = zip_file.testzip()
 
         if corrupted_file is not None:
             logger.error(

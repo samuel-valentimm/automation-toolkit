@@ -23,3 +23,8 @@ backups/
 # Arquivos do sistema
 .DS_Store
 Thumbs.db
+
+# Arquivos gerados pelo PyInstaller
+build/
+dist/
+*.spec

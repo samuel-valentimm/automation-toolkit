@@ -186,22 +186,20 @@ def change_retention(config):
         print("\nOpcao invalida! Tente novamente.")
         choice = input("\nEscolha uma opcao: ")
 
-    match choice:
-        case "7":
-            return
+    if choice == str(len(ALLOWED_RETENTION_DAYS) + 1):
+        return
 
-        case _:
-            selected_days = ALLOWED_RETENTION_DAYS[int(choice) - 1]
+    selected_days = ALLOWED_RETENTION_DAYS[int(choice) - 1]
 
-            if selected_days == config["retention_days"]:
-                print("\nPeriodo escolhido igual ao anterior.")
-                print(f"Mantendo periodo atual: {selected_days} dias.")
-                return
+    if selected_days == config["retention_days"]:
+        print("\nPeriodo escolhido igual ao anterior.")
+        print(f"Mantendo periodo atual: {selected_days} dias.")
+        return
 
-            config["retention_days"] = selected_days
-            save_config(config)
+    config["retention_days"] = selected_days
+    save_config(config)
 
-            print(f"\nPeriodo de retencao alterado para {selected_days} dias!")
+    print(f"\nPeriodo de retencao alterado para {selected_days} dias!")
 
 
 def get_user_choice():
