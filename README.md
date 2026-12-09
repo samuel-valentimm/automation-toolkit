@@ -86,6 +86,12 @@ O programa percorre os arquivos e subdiretórios selecionados e compacta seu con
 
 Os arquivos originais permanecem no local de origem. A criação do backup não os remove nem altera.
 
+**Acompanhamento do backup:**
+
+Durante a criação, o programa exibe uma barra de progresso que informa a porcentagem concluída e o volume de dados processados.
+
+Os arquivos são processados em blocos de 1 MB, permitindo acompanhar o andamento da operação também durante backups de arquivos grandes.
+
 ### 6. Consultar os backups
 
 A opção **3 - Consultar status** apresenta informações sobre os backups armazenados, incluindo:
@@ -174,7 +180,7 @@ Isso significa que você pode manter o programa na Área de Trabalho, em Downloa
 O programa mantém um histórico de operações, avisos e erros no arquivo:
 
 ```text
-Documents\Automation Toolkit\logs\automation.log
+C:\Users\<usuario>\Documents\Automation Toolkit\logs\automation.log
 ```
 
 Esses registros podem ajudar a identificar problemas durante a utilização e acompanhar as operações realizadas.
@@ -187,7 +193,7 @@ As mensagens exibidas no terminal podem utilizar cores para facilitar a identifi
 - Não é necessário instalar Python para utilizar o arquivo `.exe`.
 - Durante a criação, limpeza ou verificação de backups, aguarde a conclusão da operação antes de fechar o programa.
 - A limpeza automática pode ser ativada ou desativada nas configurações.
-- A limpeza atua exclusivamente sobre os arquivos ZIP armazenados na pasta de backups do Automation Toolkit.
+- A limpeza remove os arquivos ZIP que ultrapassaram o período de retenção e seus respectivos arquivos de metadados, sem atuar sobre os arquivos originais da pasta de origem.
 - A criação de backups não remove os arquivos originais.
 - Recomenda-se manter cópias dos backups em outro dispositivo ou local de armazenamento.
 
@@ -352,6 +358,6 @@ Funcionalidades consideradas para versões posteriores:
 
 ## Status do projeto
 
-**Versão 2.0 — Finalizada.**
+**Versão 2.0.1 — Em preparação.**
 
 O Automation Toolkit é um projeto de portfólio desenvolvido para aprofundar conhecimentos em Python, automação de arquivos, organização de módulos, tratamento de exceções, logging, testes automatizados e controle de versão com Git.
